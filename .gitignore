@@ -1,0 +1,82 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# Env
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Next.js
+.next/
+out/
+build/
+dist/
+
+# Vercel
+.vercel
+.vercel-cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Media artifacts (golden set inputs and outputs are local-only)
+evals/golden/
+evals/results/
+*.mp4
+*.mov
+*.mp3
+*.wav
+*.m4a
+blob-cache/
+
+# Local per-job storage (uploaded videos, transcripts, edits, burned outputs)
+.data/
+
+# Proprietary fonts (drop your own .ttf files here locally; see README)
+assets/fonts/GOTHIC*.TTF
+
+# Cache
+.cache/
+.turbo/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Claude
+.claude/
+
+# TS build
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test output
+coverage/
+.nyc_output/
+
+# Secret scan baseline
+.gitleaks.toml.baseline

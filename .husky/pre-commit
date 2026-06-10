@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh" 2>/dev/null || true
+# Basic secret scan: refuse to commit anything that looks like a key.
+git diff --cached -U0 | grep -E "sk-ant-api[0-9]+-[A-Za-z0-9_-]{40,}|sk-proj-[A-Za-z0-9_-]{40,}|sk-[A-Za-z0-9]{30,}" && {
+  echo "Refusing to commit: candidate secret found in staged changes." >&2
+  exit 1
+}
+exit 0
