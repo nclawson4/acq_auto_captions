@@ -99,5 +99,10 @@ function sanitizeEdits(input: JobEdits): JobEdits {
       .map((x) => Number(x))
       .filter((n) => Number.isInteger(n) && n >= 0)
   )).sort((a, b) => a - b);
-  return { speakerOverrides, textOverrides, insertions, removals };
+  const rawStyle = (input as { style?: { shadowStyle?: unknown; dropAnimation?: unknown } }).style;
+  const style = {
+    shadowStyle: (rawStyle?.shadowStyle === 'blur' ? 'blur' : 'solid') as 'solid' | 'blur',
+    dropAnimation: rawStyle?.dropAnimation === true,
+  };
+  return { speakerOverrides, textOverrides, insertions, removals, style };
 }

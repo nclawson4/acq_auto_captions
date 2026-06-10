@@ -1,5 +1,7 @@
 import type { CaptionSegment, RenderWord } from '../caption-splitter';
 
+export type ShadowMode = 'solid' | 'blur';
+
 export interface AssConfig {
   videoWidth: number;
   videoHeight: number;
@@ -8,6 +10,11 @@ export interface AssConfig {
   outlinePx: number;
   shadowXPx: number;
   shadowYPx: number;
+  shadowMode: ShadowMode;     // 'solid' = current hard stroke + drop shadow. 'blur' = soft blurred halo.
+  blurPx: number;             // libass blur radius when shadowMode === 'blur'
+  dropAnimation: boolean;     // when true, each caption slides down + fades in on entry
+  dropAnimationMs: number;    // duration of the drop entry, default 220ms
+  dropAnimationOffsetPx: number; // vertical pixels to settle, default round(fontPx * 0.18)
 }
 
 const WHITE = 'H00FFFFFF';
@@ -29,7 +36,15 @@ function renderWord(w: RenderWord, cfg: AssConfig): string {
   overrides.push(`\\c&${color}&`);
   overrides.push(`\\3c&${BLACK}&`);
   overrides.push(`\\4c&${BLACK}&`);
-  overrides.push(`\\bord${cfg.outlinePx}`);
+  if (cfg.shadowMode === 'blur') {
+    // Soft blurred halo: a thin seed border + heavy blur produces a feathered, low-density
+    // shadow rather than a hard stroke. \blur applies to both border and shadow in libass.
+    const haloBord = Math.max(1, Math.round(cfg.baseFontSize * 0.025));
+    overrides.push(`\\bord${haloBord}`);
+    overrides.push(`\\blur${cfg.blurPx}`);
+  } else {
+    overrides.push(`\\bord${cfg.outlinePx}`);
+  }
   overrides.push(`\\shad0`);
   overrides.push(`\\xshad${cfg.shadowXPx}`);
   overrides.push(`\\yshad${cfg.shadowYPx}`);
@@ -38,6 +53,19 @@ function renderWord(w: RenderWord, cfg: AssConfig): string {
   const pct = Math.round(finalScale * 100);
   overrides.push(`\\fscx${pct}`, `\\fscy${pct}`);
   return `{${overrides.join('')}}${w.text}`;
+}
+
+function entryAnimation(cfg: AssConfig): string {
+  if (!cfg.dropAnimation) return '';
+  // A subtle "half-settled" entry: text starts at ~50% alpha, slightly above its final
+  // resting position, and animates to fully opaque + center over the duration. The eye
+  // perceives a gentle settle rather than a fade-in from invisible. \alpha&H80& = ~50%
+  // transparent at start; \t animates it to opaque (\H00); \move handles the vertical settle.
+  const cx = Math.round(cfg.videoWidth / 2);
+  const cy = Math.round(cfg.videoHeight / 2);
+  const offY = cfg.dropAnimationOffsetPx;
+  const ms = cfg.dropAnimationMs;
+  return `{\\alpha&H80&\\t(0,${ms},\\alpha&H00&)\\move(${cx},${cy - offY},${cx},${cy},0,${ms})}`;
 }
 
 export function buildAss(segments: CaptionSegment[], cfg: AssConfig): string {
@@ -61,12 +89,13 @@ export function buildAss(segments: CaptionSegment[], cfg: AssConfig): string {
 
   const sorted = [...segments].sort((a, b) => a.start - b.start);
   const EPS = 0.01;
+  const animPrefix = entryAnimation(cfg);
   const events = sorted.map((seg, i) => {
     const next = sorted[i + 1];
     const clampedEnd = next ? Math.min(seg.end, next.start - EPS) : seg.end;
     const safeEnd = Math.max(clampedEnd, seg.start + EPS);
     const text = seg.words.map((w) => renderWord(w, cfg)).join(' ');
-    return `Dialogue: 0,${secondsToAssTime(seg.start)},${secondsToAssTime(safeEnd)},Default,,0,0,0,,${text}`;
+    return `Dialogue: 0,${secondsToAssTime(seg.start)},${secondsToAssTime(safeEnd)},Default,,0,0,0,,${animPrefix}${text}`;
   });
 
   return head + '\n' + events.join('\n') + '\n';

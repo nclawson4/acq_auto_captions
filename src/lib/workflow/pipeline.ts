@@ -267,6 +267,11 @@ async function renderInternal(opts: RenderInternalOpts): Promise<{ outputVideo: 
     outlinePx: Math.max(1, Math.round(FONT_PX * 0.02)),
     shadowXPx: Math.round(FONT_PX * 0.06),
     shadowYPx: Math.round(FONT_PX * 0.07),
+    shadowMode: edits.style.shadowStyle,
+    blurPx: Math.max(6, Math.round(FONT_PX * 0.12)),
+    dropAnimation: edits.style.dropAnimation,
+    dropAnimationMs: 180,
+    dropAnimationOffsetPx: Math.max(2, Math.round(FONT_PX * 0.035)),
   });
   await writeFile(files.ass, ass);
 

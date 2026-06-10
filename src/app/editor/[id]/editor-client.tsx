@@ -20,11 +20,13 @@ interface TranscriptResult {
 interface SpeakerMatch { mainSpeakerId: number }
 interface NumberRewrite { indices: number[]; to: string }
 interface InsertedWord { text: string; role: 'speaker' | 'other' }
+interface CaptionStyle { shadowStyle: 'solid' | 'blur'; dropAnimation: boolean }
 interface EditsShape {
   speakerOverrides: Record<number, 'speaker' | 'other'>;
   textOverrides: Record<number, string>;
   insertions: Record<number, InsertedWord[]>;
   removals: number[];
+  style: CaptionStyle;
 }
 
 type EditMode = 'color' | 'edit' | 'add' | 'remove';
@@ -110,7 +112,7 @@ function estimatePhaseSec(phase: JobPhase, durationSec: number | null): number {
 
 export default function EditorClient({ id }: { id: string }) {
   const [state, setState] = useState<StatePayload | null>(null);
-  const [edits, setEdits] = useState<EditsShape>({ speakerOverrides: {}, textOverrides: {}, insertions: {}, removals: [] });
+  const [edits, setEdits] = useState<EditsShape>({ speakerOverrides: {}, textOverrides: {}, insertions: {}, removals: [], style: { shadowStyle: 'solid', dropAnimation: false } });
   const [selection, setSelection] = useState<Set<number>>(new Set());
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [insertingAfter, setInsertingAfter] = useState<number | null>(null);
@@ -130,6 +132,10 @@ export default function EditorClient({ id }: { id: string }) {
       textOverrides: data.edits.textOverrides ?? {},
       insertions: data.edits.insertions ?? {},
       removals: data.edits.removals ?? [],
+      style: {
+        shadowStyle: data.edits.style?.shadowStyle === 'blur' ? 'blur' : 'solid',
+        dropAnimation: data.edits.style?.dropAnimation === true,
+      },
     });
   }, [id]);
 
@@ -435,6 +441,11 @@ export default function EditorClient({ id }: { id: string }) {
             </>
           )}
 
+          <StyleControls
+            value={edits.style}
+            onChange={(next) => setEdits((prev) => ({ ...prev, style: next }))}
+          />
+
           <button className="btn" disabled={saving !== 'idle'} onClick={() => save(false)}>
             {saving === 'saving' ? 'Saving…' : 'Save'}
           </button>
@@ -629,6 +640,47 @@ function WordSpan(props: {
     >
       {props.display}
     </span>
+  );
+}
+
+function StyleControls(props: {
+  value: CaptionStyle;
+  onChange: (next: CaptionStyle) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 border-l border-edge pl-3 ml-1">
+      <div className="text-xs text-muted mr-1">Style</div>
+      <div className="inline-flex rounded-md bg-edge p-0.5" title="Caption shadow style. Changes apply on Re-burn.">
+        <button
+          type="button"
+          onClick={() => props.onChange({ ...props.value, shadowStyle: 'solid' })}
+          className={`px-2 py-1 text-xs rounded ${props.value.shadowStyle === 'solid' ? 'bg-panel text-text shadow' : 'text-muted hover:text-text'}`}
+          aria-pressed={props.value.shadowStyle === 'solid'}
+        >
+          Stroke
+        </button>
+        <button
+          type="button"
+          onClick={() => props.onChange({ ...props.value, shadowStyle: 'blur' })}
+          className={`px-2 py-1 text-xs rounded ${props.value.shadowStyle === 'blur' ? 'bg-panel text-text shadow' : 'text-muted hover:text-text'}`}
+          aria-pressed={props.value.shadowStyle === 'blur'}
+        >
+          Blurred
+        </button>
+      </div>
+      <label
+        className="inline-flex items-center gap-1.5 cursor-pointer text-xs text-muted hover:text-text"
+        title="Each caption drops down and fades in on entry."
+      >
+        <input
+          type="checkbox"
+          className="accent-accent"
+          checked={props.value.dropAnimation}
+          onChange={(e) => props.onChange({ ...props.value, dropAnimation: e.target.checked })}
+        />
+        Drop-in
+      </label>
+    </div>
   );
 }
 
